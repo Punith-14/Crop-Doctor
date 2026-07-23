@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crop Doctor 🌿</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style> body { font-family: 'Inter', sans-serif; } </style>
+</head>
+<body class="bg-gradient-to-b from-emerald-50 to-green-100 min-h-screen text-slate-800">
+  <div class="max-w-3xl mx-auto px-4 py-10">
+
+    <!-- Header -->
+    <header class="text-center mb-8">
+      <h1 class="text-4xl font-bold text-emerald-800">🌿 Crop Doctor</h1>
+      <p class="text-slate-600 mt-2">Upload a leaf photo to diagnose the disease and get AI treatment guidance.</p>
+    </header>
+
+    <!-- Upload card -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+      <label id="dropzone" for="fileInput"
+        class="flex flex-col items-center justify-center border-2 border-dashed border-emerald-300 rounded-xl p-8 cursor-pointer hover:bg-emerald-50 transition">
+        <img id="preview" class="hidden max-h-64 rounded-lg mb-4 object-contain" />
+        <div id="placeholder" class="text-center">
+          <div class="text-5xl mb-2">🖼️</div>
+          <p class="font-medium text-emerald-700">Click to upload a leaf image</p>
+          <p class="text-sm text-slate-400 mt-1">JPG or PNG</p>
+        </div>
+      </label>
+      <input type="file" id="fileInput" accept="image/*" class="hidden" />
+      <button id="diagnoseBtn" disabled
+        class="mt-5 w-full bg-emerald-600 text-white font-semibold py-3 rounded-xl hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
+        Diagnose
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading" class="hidden text-center py-6">
+      <div class="inline-block w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+      <p id="loadingText" class="text-slate-600 mt-3">Analyzing image…</p>
+    </div>
+
+    <!-- Error -->
+    <div id="error" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 mb-6"></div>
+
+    <!-- Result -->
+    <div id="result" class="hidden">
+      <!-- Prediction -->
+      <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+        <div class="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <p class="text-sm uppercase tracking-wide text-slate-400">Diagnosis</p>
+            <h2 id="diseaseName" class="text-2xl font-bold text-emerald-800"></h2>
+            <p id="cropName" class="text-slate-500"></p>
+          </div>
+          <div class="text-right">
+            <p class="text-sm text-slate-400">Confidence</p>
+            <p id="confidence" class="text-2xl font-bold text-emerald-600"></p>
+          </div>
+        </div>
+        <div id="topPreds" class="mt-4 pt-4 border-t border-slate-100 space-y-2"></div>
+      </div>
+
+      <!-- AI guidance -->
+      <div id="advice" class="hidden space-y-4">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="bg-white rounded-2xl shadow p-5">
+            <h3 class="font-semibold text-emerald-700 mb-2">🔍 How to verify</h3>
+            <p id="verify" class="text-sm text-slate-600 whitespace-pre-line"></p>
+          </div>
+          <div class="bg-white rounded-2xl shadow p-5">
+            <h3 class="font-semibold text-amber-700 mb-2">⚠️ Consequences</h3>
+            <p id="consequences" class="text-sm text-slate-600 whitespace-pre-line"></p>
+          </div>
+          <div class="bg-white rounded-2xl shadow p-5">
+            <h3 class="font-semibold text-blue-700 mb-2">🛡️ Precautions</h3>
+            <p id="precautions" class="text-sm text-slate-600 whitespace-pre-line"></p>
+          </div>
+          <div class="bg-white rounded-2xl shadow p-5">
+            <h3 class="font-semibold text-green-700 mb-2">💊 Treatment / Cure</h3>
+            <p id="cure" class="text-sm text-slate-600 whitespace-pre-line"></p>
+          </div>
+        </div>
+        <p id="disclaimer" class="text-xs text-slate-400 italic text-center px-4"></p>
+      </div>
+
+      <div id="adviceLoading" class="hidden text-center py-4">
+        <div class="inline-block w-6 h-6 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+        <p class="text-slate-500 text-sm mt-2">Getting treatment guidance…</p>
+      </div>
+
+      <div id="adviceError" class="hidden bg-amber-50 border border-amber-200 text-amber-700 rounded-xl p-4"></div>
+    </div>
+
+    <footer class="text-center text-xs text-slate-400 mt-10">
+      EfficientNet-B0 · 38 classes · guidance by Groq LLM
+    </footer>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const preview = document.getElementById('preview');
+    const placeholder = document.getElementById('placeholder');
+    const diagnoseBtn = document.getElementById('diagnoseBtn');
+    const loading = document.getElementById('loading');
+    const errorBox = document.getElementById('error');
+    const result = document.getElementById('result');
+    const adviceBox = document.getElementById('advice');
+    const adviceLoading = document.getElementById('adviceLoading');
+    let selectedFile = null;
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      selectedFile = file;
+      preview.src = URL.createObjectURL(file);
+      preview.classList.remove('hidden');
+      placeholder.classList.add('hidden');
+      diagnoseBtn.disabled = false;
+    });
+
+    function show(el) { el.classList.remove('hidden'); }
+    function hide(el) { el.classList.add('hidden'); }
+
+    diagnoseBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      hide(errorBox); hide(result); hide(adviceBox); show(loading);
+      diagnoseBtn.disabled = true;
+
+      try {
+        const form = new FormData();
+        form.append('file', selectedFile);
+        const res = await fetch('/diagnose', { method: 'POST', body: form });
+        if (!res.ok) throw new Error((await res.json()).detail || 'Diagnosis failed');
+        const data = await res.json();
+        renderPrediction(data);
+        hide(loading); show(result);
+        getAdvice(data.crop, data.disease);
+      } catch (err) {
+        hide(loading);
+        errorBox.textContent = '⚠️ ' + err.message;
+        show(errorBox);
+      } finally {
+        diagnoseBtn.disabled = false;
+      }
+    });
+
+    function renderPrediction(data) {
+      document.getElementById('diseaseName').textContent =
+        data.is_healthy ? 'Healthy ✅' : data.disease;
+      document.getElementById('cropName').textContent = 'Crop: ' + data.crop;
+      document.getElementById('confidence').textContent = data.confidence + '%';
+
+      const topPreds = document.getElementById('topPreds');
+      topPreds.innerHTML = '<p class="text-xs uppercase tracking-wide text-slate-400 mb-1">Other possibilities</p>';
+      data.top_predictions.slice(1).forEach(p => {
+        topPreds.innerHTML += `
+          <div class="flex items-center gap-2">
+            <div class="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
+              <div class="bg-emerald-400 h-2" style="width:${p.confidence}%"></div>
+            </div>
+            <span class="text-sm text-slate-500 w-40 truncate">${p.disease} (${p.crop})</span>
+            <span class="text-sm font-medium text-slate-600">${p.confidence}%</span>
+          </div>`;
+      });
+    }
+
+    const adviceError = document.getElementById('adviceError');
+
+    async function getAdvice(crop, disease) {
+      hide(adviceBox); hide(adviceError); show(adviceLoading);
+      try {
+        const res = await fetch('/advice', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ crop, disease }),
+        });
+        if (!res.ok) throw new Error((await res.json()).detail || 'Advice failed');
+        const a = await res.json();
+        document.getElementById('verify').textContent = a.verify;
+        document.getElementById('consequences').textContent = a.consequences;
+        document.getElementById('precautions').textContent = a.precautions;
+        document.getElementById('cure').textContent = a.cure;
+        document.getElementById('disclaimer').textContent = a.disclaimer;
+        hide(adviceLoading); show(adviceBox);
+      } catch (err) {
+        hide(adviceLoading);
+        adviceError.textContent = 'Treatment guidance unavailable: ' + err.message;
+        show(adviceError);
+      }
+    }
+  </script>
+</body>
+</html>

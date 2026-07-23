@@ -1,0 +1,34 @@
+# Keep the Docker build context small and free-tier friendly.
+# Large data / archives — never needed in the image (classes.json replaces them)
+data/
+*.zip
+*.bak
+
+# Notebooks & training artifacts (not needed at runtime)
+notebook/
+.ipynb_checkpoints/
+
+# Secrets
+.env
+.env.*
+*.key
+
+# Python caches / envs
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Git / IDE / OS
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Docs not needed at runtime
+requirements-full.txt.bak

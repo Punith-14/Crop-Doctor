@@ -1,0 +1,31 @@
+# ── Large data — do NOT push to the repo / Space ──
+# The raw/processed dataset is not needed at runtime; classes.json replaces it.
+data/
+*.zip
+*.bak
+
+# ── Secrets — never commit the Groq key ──
+.env
+.env.*
+*.key
+
+# ── Python ──
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ── Notebooks ──
+.ipynb_checkpoints/
+
+# ── IDE / OS ──
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# NOTE: best_crop_doctor_model.pth (~16 MB) and classes.json are intentionally
+# NOT ignored — they are required for the app to run on the Space.
