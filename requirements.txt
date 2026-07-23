@@ -1,12 +1,11 @@
-# Pinned for reproducible builds. numpy<2 is required by torch 2.3.1.
+# Streamlit Community Cloud deps.
+# CPU-only torch wheels keep the build within the free tier resource limits.
+--extra-index-url https://download.pytorch.org/whl/cpu
 numpy<2
-torch==2.3.1
-torchvision==0.18.1
-
-fastapi==0.116.1
-uvicorn[standard]==0.30.6
-python-multipart==0.0.9
+torch==2.3.1+cpu
+torchvision==0.18.1+cpu
 pillow==10.4.0
 # groq 0.11.0 needs httpx<0.28 (0.28 removed the proxies arg)
 httpx<0.28
 groq==0.11.0
+streamlit==1.38.0

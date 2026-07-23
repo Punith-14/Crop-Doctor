@@ -41,37 +41,43 @@ disease is present, not its severity or stage.
 
 ## How it's built
 
-A single **FastAPI** application serves both the web interface and the API, so the frontend
-and backend run together as one service.
+A single **Streamlit** app runs everything in one process — it loads the model, runs the
+image classification, and calls the LLM, then renders the results. No separate backend.
 
 | Layer     | Technology                                             |
 |-----------|--------------------------------------------------------|
 | Model     | PyTorch · torchvision (EfficientNet-B0)                |
-| Backend   | FastAPI · Uvicorn                                      |
+| App / UI  | Streamlit                                              |
 | Advice    | Groq LLM API                                           |
-| Frontend  | HTML + Tailwind CSS (single page)                      |
 | Imaging   | Pillow                                                 |
 
-### API endpoints
+## Run locally
 
-| Method | Path        | Purpose                                             |
-|--------|-------------|-----------------------------------------------------|
-| GET    | `/`         | Web interface                                       |
-| POST   | `/diagnose` | Image upload → top-3 disease predictions            |
-| POST   | `/advice`   | `{crop, disease}` → LLM guidance (4 sections)       |
-| GET    | `/health`   | Service status                                      |
+```bash
+pip install -r requirements.txt
+# put your key in .streamlit/secrets.toml  (see .streamlit/secrets.toml.example)
+streamlit run streamlit_app.py
+```
+
+## Deploy (Streamlit Community Cloud — free)
+
+1. Push this repo to GitHub.
+2. Go to **share.streamlit.io**, sign in with GitHub, and pick this repo.
+3. Set the main file to `streamlit_app.py` and deploy.
+4. In the app's **Settings → Secrets**, add:
+   ```toml
+   GROQ_API_KEY = "your_groq_key_here"
+   ```
 
 ## Project structure
 
 ```
 crop-doctor-project/
+├── streamlit_app.py    # The full app: upload → predict → LLM guidance
 ├── src/
-│   ├── main.py         # FastAPI app: /diagnose, /advice, serves the UI
 │   ├── model.py        # EfficientNet-B0 model definition
 │   ├── data_utils.py   # Dataset + dataframe helpers (training)
 │   └── predict.py      # CLI prediction script
-├── frontend/
-│   └── index.html      # Web interface (HTML + Tailwind)
 ├── notebook/           # Data collection, exploration & training notebooks
 ├── classes.json        # The 38 class labels (in trained order)
 ├── best_crop_doctor_model.pth   # Trained model weights (~16 MB)
